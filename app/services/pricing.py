@@ -1,4 +1,4 @@
-"""Pricing service with promo code validation."""
+"""Pricing service with promo code validation, shipping, and regional tax."""
 
 from __future__ import annotations
 
@@ -54,24 +54,49 @@ def apply_promo_code(
     return discount, str(row["code"])
 
 
+def calculate_shipping(taxable_amount: float) -> float:
+    """Return 0.00 when empty or >= 50.00, else 5.99 flat shipping."""
+    if taxable_amount <= 0:
+        return 0.0
+    if taxable_amount >= 50.0:
+        return 0.0
+    return 5.99
+
+
+def calculate_tax(taxable_amount: float, region: str = "EU") -> float:
+    """Compute regional tax on the discounted subtotal."""
+    reg = region.strip().upper()
+    if reg == "EU" or reg == "UK":
+        rate = 0.20
+    elif reg == "US":
+        rate = 0.08
+    else:
+        raise PricingError(f"Unsupported region: {region}")
+    return round(max(taxable_amount, 0.0) * rate, 2)
+
+
 def calculate_order_totals(
     conn: sqlite3.Connection,
     subtotal: float,
     promo_code: str | None = None,
     region: str = "EU",
 ) -> dict:
-    """Calculate order totals including promo discount."""
+    """Calculate order totals including promo discount, shipping, and regional tax."""
     clean_subtotal = round(float(subtotal), 2)
     discount = 0.0
     applied_code = None
     if promo_code and promo_code.strip():
         discount, applied_code = apply_promo_code(conn, clean_subtotal, promo_code)
-    total = round(max(clean_subtotal - discount, 0.0), 2)
+
+    discounted_subtotal = round(max(clean_subtotal - discount, 0.0), 2)
+    shipping = calculate_shipping(discounted_subtotal)
+    tax = calculate_tax(discounted_subtotal, region)
+    total = round(discounted_subtotal + shipping + tax, 2)
     return {
         "subtotal": clean_subtotal,
         "discount": discount,
-        "shipping": 0.0,
-        "tax": 0.0,
+        "shipping": shipping,
+        "tax": tax,
         "total": total,
         "promo_code": applied_code,
     }
