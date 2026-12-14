@@ -10,14 +10,17 @@ class PricingError(ValueError):
     """Raised when promo code or region validation fails."""
 
 
-def apply_promo_code(
+def _fetch_valid_promo(
     conn: sqlite3.Connection,
-    subtotal: float,
     promo_code: str,
+    subtotal: float,
     today: date | None = None,
-) -> tuple[float, str]:
-    """Validate promo_code against DB rules and return (discount_amount, normalized_code)."""
+) -> sqlite3.Row:
+    """Lookup and validate a promo code row against active status, expiry, and minimum spend."""
     code = promo_code.strip().upper()
+    if not code:
+        raise PricingError("Promo code cannot be blank.")
+
     row = conn.execute(
         "SELECT code, discount_type, value, min_subtotal, expires_at, active FROM promo_codes WHERE code = ?",
         (code,),
@@ -26,21 +29,29 @@ def apply_promo_code(
         raise PricingError(f"Unknown promo code: {code}")
     if int(row["active"]) != 1:
         raise PricingError(f"Promo code {code} is inactive.")
+
     expiry = date.fromisoformat(row["expires_at"])
-    ref_date = today or date.today()
-    if expiry < ref_date:
+    if expiry < (today or date.today()):
         raise PricingError(f"Promo code {code} has expired.")
+
     min_sub = float(row["min_subtotal"])
     if subtotal < min_sub:
         raise PricingError(f"Promo code {code} requires a minimum subtotal of €{min_sub:.2f}.")
+    return row
 
-    if row["discount_type"] == "percent":
-        raw_discount = subtotal * (float(row["value"]) / 100.0)
-    else:
-        raw_discount = float(row["value"])
 
+def apply_promo_code(
+    conn: sqlite3.Connection,
+    subtotal: float,
+    promo_code: str,
+    today: date | None = None,
+) -> tuple[float, str]:
+    """Validate promo_code and return (discount_amount, normalized_code)."""
+    row = _fetch_valid_promo(conn, promo_code, subtotal, today=today)
+    value = float(row["value"])
+    raw_discount = subtotal * (value / 100.0) if row["discount_type"] == "percent" else value
     discount = round(min(raw_discount, subtotal), 2)
-    return discount, row["code"]
+    return discount, str(row["code"])
 
 
 def calculate_order_totals(
