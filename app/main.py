@@ -127,7 +127,7 @@ def products(
     max_price: float | None = Query(default=None, ge=0),
 ) -> list[ProductResponse]:
     with get_connection() as conn:
-        rows = list_products(conn)
+        rows = list_products(conn, q=q, category=category, max_price=max_price)
     return [ProductResponse(**r) for r in rows]
 
 
