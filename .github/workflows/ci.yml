@@ -1,0 +1,150 @@
+name: ShopCart CI/CD Automated Testing Pipeline
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-setup:
+    name: 1. Build & Setup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify application & test syntax
+        run: python -m compileall -q app tests scripts
+
+  unit-tests:
+    name: 2. Unit Tests & Coverage Gate
+    needs: build-setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+
+      - name: Run unit tests with >= 70% coverage gate
+        run: |
+          mkdir -p reports
+          pytest -m unit \
+            --cov=app \
+            --cov-report=xml:reports/coverage.xml \
+            --cov-report=term-missing \
+            --cov-fail-under=70 \
+            --junitxml=reports/junit-unit.xml \
+            --html=reports/unit-report.html \
+            --self-contained-html
+
+      - name: Upload unit & coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: reports/
+
+  integration-tests:
+    name: 3. Integration & BDD Tests
+    needs: build-setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+
+      - name: Run integration and Gherkin BDD tests
+        run: |
+          mkdir -p reports
+          pytest -m "integration or bdd" \
+            --junitxml=reports/junit-integration.xml \
+            --html=reports/integration-bdd-report.html \
+            --self-contained-html
+
+      - name: Upload integration & BDD artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-bdd-reports
+          path: reports/
+
+  ui-api-tests:
+    name: 4. UI (Playwright) & API Tests
+    needs: build-setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Run API and Playwright E2E UI tests
+        run: |
+          mkdir -p reports
+          pytest -m "api or ui" \
+            --junitxml=reports/junit-ui-api.xml \
+            --html=reports/ui-api-report.html \
+            --self-contained-html
+
+      - name: Upload UI & API artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-api-reports
+          path: reports/
+
+  test-report:
+    name: 5. Test Reporting & Metrics Dashboard
+    needs: [unit-tests, integration-tests, ui-api-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Download all test artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: collected-reports
+
+      - name: Generate unified QA dashboard
+        run: |
+          mkdir -p reports
+          python scripts/generate_dashboard.py \
+            --input-dir collected-reports \
+            --output-html reports/dashboard.html \
+            --summary-md "${GITHUB_STEP_SUMMARY:-reports/summary.md}"
+
+      - name: Upload unified QA dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: shopcart-qa-dashboard
+          path: reports/dashboard.html
