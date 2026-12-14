@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopCart — Smart Storefront</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">SC</span>
+      <div>
+        <h1>ShopCart</h1>
+        <p class="subtitle">Automated QA Campaign Storefront</p>
+      </div>
+    </div>
+    <div class="user-bar" id="userBar">
+      <span id="userGreeting" data-testid="user-greeting">Guest</span>
+      <button id="authOpenBtn" class="btn btn-secondary" data-testid="open-auth-btn">Sign In</button>
+      <button id="logoutBtn" class="btn btn-ghost hidden" data-testid="logout-btn">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="authPanel" class="card auth-panel hidden" data-testid="auth-panel">
+      <div class="auth-tabs">
+        <button class="tab active" id="loginTab" data-testid="login-tab">Login</button>
+        <button class="tab" id="registerTab" data-testid="register-tab">Register</button>
+      </div>
+      <form id="loginForm" data-testid="login-form">
+        <label>Email <input type="email" id="loginEmail" data-testid="login-email" value="demo@shopcart.test" required /></label>
+        <label>Password <input type="password" id="loginPassword" data-testid="login-password" value="DemoPass123!" required /></label>
+        <button type="submit" class="btn btn-primary" data-testid="login-submit">Sign In</button>
+        <p class="hint">Demo account: <code>demo@shopcart.test</code> / <code>DemoPass123!</code></p>
+      </form>
+      <form id="registerForm" class="hidden" data-testid="register-form">
+        <label>Full Name <input type="text" id="regName" data-testid="register-name" required /></label>
+        <label>Email <input type="email" id="regEmail" data-testid="register-email" required /></label>
+        <label>Password <input type="password" id="regPassword" data-testid="register-password" minlength="6" required /></label>
+        <button type="submit" class="btn btn-primary" data-testid="register-submit">Create Account</button>
+      </form>
+    </section>
+
+    <div id="toast" class="toast hidden" role="alert" data-testid="toast"></div>
+
+    <div class="grid">
+      <section class="catalog-section">
+        <div class="section-header">
+          <h2>Product Catalog</h2>
+          <div class="filters">
+            <input type="text" id="searchInput" placeholder="Search products..." data-testid="search-input" />
+            <select id="categorySelect" data-testid="category-select">
+              <option value="">All Categories</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Audio">Audio</option>
+            </select>
+            <input type="number" id="maxPriceInput" placeholder="Max €" min="0" step="1" data-testid="max-price-input" />
+            <button id="applyFilterBtn" class="btn btn-secondary" data-testid="filter-btn">Filter</button>
+          </div>
+        </div>
+        <div id="productGrid" class="product-grid" data-testid="product-grid"></div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card">
+          <h2>Shopping Cart (<span id="cartCount" data-testid="cart-count">0</span>)</h2>
+          <div id="cartItems" class="cart-items" data-testid="cart-items">
+            <p class="muted">Sign in and add products to your cart.</p>
+          </div>
+          <div class="checkout-controls">
+            <label>Promo Code
+              <input type="text" id="promoInput" placeholder="e.g. SAVE10" data-testid="promo-input" />
+            </label>
+            <label>Region
+              <select id="regionSelect" data-testid="region-select">
+                <option value="EU">EU (20% VAT)</option>
+                <option value="US">US (8% Tax)</option>
+                <option value="UK">UK (20% VAT)</option>
+              </select>
+            </label>
+            <div class="totals" data-testid="cart-totals">
+              <div><span>Subtotal</span><strong id="cartSubtotal" data-testid="cart-subtotal">€0.00</strong></div>
+            </div>
+            <button id="checkoutBtn" class="btn btn-primary full-width" data-testid="checkout-btn">Checkout</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Order History</h2>
+          <div id="ordersList" class="orders-list" data-testid="orders-list">
+            <p class="muted">No orders yet.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+"""ShopCart automated test suite."""
