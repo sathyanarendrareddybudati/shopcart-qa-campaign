@@ -5,6 +5,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+FREE_SHIPPING_THRESHOLD = 50.0
+FLAT_SHIPPING_FEE = 5.99
+REGION_TAX_RATES: dict[str, float] = {
+    "EU": 0.20,
+    "UK": 0.20,
+    "US": 0.08,
+}
+
 
 class PricingError(ValueError):
     """Raised when promo code or region validation fails."""
@@ -55,24 +63,18 @@ def apply_promo_code(
 
 
 def calculate_shipping(taxable_amount: float) -> float:
-    """Return 0.00 when empty or >= 50.00, else 5.99 flat shipping."""
-    if taxable_amount <= 0:
+    """Return 0.00 when empty or >= FREE_SHIPPING_THRESHOLD, else FLAT_SHIPPING_FEE."""
+    if taxable_amount <= 0 or taxable_amount >= FREE_SHIPPING_THRESHOLD:
         return 0.0
-    if taxable_amount >= 50.0:
-        return 0.0
-    return 5.99
+    return FLAT_SHIPPING_FEE
 
 
 def calculate_tax(taxable_amount: float, region: str = "EU") -> float:
-    """Compute regional tax on the discounted subtotal."""
+    """Compute regional tax on the discounted subtotal using REGION_TAX_RATES."""
     reg = region.strip().upper()
-    if reg == "EU" or reg == "UK":
-        rate = 0.20
-    elif reg == "US":
-        rate = 0.08
-    else:
+    if reg not in REGION_TAX_RATES:
         raise PricingError(f"Unsupported region: {region}")
-    return round(max(taxable_amount, 0.0) * rate, 2)
+    return round(max(taxable_amount, 0.0) * REGION_TAX_RATES[reg], 2)
 
 
 def calculate_order_totals(
