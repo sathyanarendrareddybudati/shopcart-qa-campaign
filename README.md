@@ -40,9 +40,3 @@ pytest -m "api or ui"
 - [Presentation Outline & Live Demo Runbook](docs/05_Presentation_Outline.md)
 - [Postman API Collection](postman/ShopCart_API.postman_collection.json)
 
-## Submission Checklist
-
-- [ ] Push repository to GitHub and verify `.github/workflows/ci.yml` passes on GitHub Actions.
-- [ ] Add **`maurras.togbe@isep.fr`** as a collaborator to the GitHub repository.
-- [ ] Review and finalize AI disclosure percentages in `docs/04_Final_Project_Report.md`.
-- [ ] Export presentation slides from `docs/05_Presentation_Outline.md` and submit deliverables on Moodle before **January 11, 2027**.
